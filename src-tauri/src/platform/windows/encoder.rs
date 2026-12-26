@@ -238,10 +238,23 @@ mod tests {
                         );
                     }
                     let mut sample = None;
-                    reader
-                        .ReadSample(id, 0, None, None, None, Some(&mut sample))
-                        .unwrap();
-                    assert!(sample.unwrap().GetTotalLength().unwrap() > 0);
+                    let mut flags = 0;
+                    // Synchronous reads require flags, and a stream tick may precede the first packet.
+                    for _ in 0..8 {
+                        reader
+                            .ReadSample(id, 0, None, Some(&mut flags), None, Some(&mut sample))
+                            .unwrap();
+                        if sample.is_some() || flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
+                            break;
+                        }
+                    }
+                    assert!(
+                        sample
+                            .expect("no encoded samples")
+                            .GetTotalLength()
+                            .unwrap()
+                            > 0
+                    );
                 }
             }
         }
