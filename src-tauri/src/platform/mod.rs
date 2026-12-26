@@ -237,6 +237,9 @@ pub trait OcrBackend: Send + Sync {
 }
 
 pub trait MediaBackend: Send + Sync {
+    fn take_recording_error(&self) -> Option<PlatformError> {
+        None
+    }
     fn start_screen_recording(&self, config: &ScreenRecordConfig) -> Result<(), PlatformError>;
     fn stop_screen_recording(&self) -> Result<String, PlatformError>;
     fn start_audio_recording(&self, config: &AudioRecordConfig) -> Result<(), PlatformError>;

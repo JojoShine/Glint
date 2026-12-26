@@ -188,8 +188,10 @@ mod tests {
         let pcm = mix.drain(960);
         assert_eq!(pcm.len(), 3840);
         assert!(pcm[..1920]
-            .chunks_exact(2)
-            .all(|s| i16::from_le_bytes([s[0], s[1]]) == 24575));
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .all(|s| i16::from_le_bytes(*s) == 24575));
         assert!(pcm[1920..].iter().all(|b| *b == 0));
     }
 }

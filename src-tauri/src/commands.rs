@@ -708,8 +708,18 @@ fn spawn_recording_tray_ticker<R: Runtime>(app: AppHandle<R>, generation: u64) {
             if state.recording_ticker_gen.load(Ordering::SeqCst) != generation {
                 return;
             }
-            let Some(status) = state.recording.lock().ok().map(|r| r.status()) else { return };
+            let Ok(mut rec) = state.recording.lock() else { return };
+            let status = rec.status();
             if let Some(kind) = status.kind {
+                if let Some(err) = state.platform.take_recording_error() {
+                    rec.finish_stop();
+                    drop(rec);
+                    state.recording_ticker_gen.fetch_add(1, Ordering::SeqCst);
+                    sync_tray_state(&handle);
+                    emit_and_present_recording_feedback(&handle, kind, &feedback_for_error(kind, true, &err));
+                    return;
+                }
+                drop(rec);
                 let label = format!(" {}", RecordingStateMachine::format_elapsed(status.elapsed_secs));
                 let _ = set_tray_title_only(&handle, Some(&label));
                 let _ = update_recording_menu_item_text(&handle, kind, true, Some(status.elapsed_secs));

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "windows-login",
+  "platforms": ["windows"],
+  "windows": ["settings"],
+  "permissions": ["autostart:default"]
+}

@@ -45,6 +45,7 @@ pub enum ClipboardContent {
         text: String,
     },
     Image {
+        #[serde(rename = "imagePath", alias = "image_path")]
         image_path: String,
         width: u32,
         height: u32,
@@ -342,6 +343,17 @@ impl ClipboardHistory {
 mod tests {
     use super::*;
     use tempfile::TempDir;
+
+    #[test]
+    fn clipboard_image_path_is_compatible_with_old_files_and_the_webview() {
+        let saved = serde_json::json!({
+            "kind": "image", "image_path": "snapshot.png", "width": 30, "height": 20
+        });
+        let item: ClipboardContent = serde_json::from_value(saved).unwrap();
+        let dto = serde_json::to_value(&item).unwrap();
+        assert_eq!(dto["imagePath"], "snapshot.png");
+        assert_eq!(serde_json::from_value::<ClipboardContent>(dto).unwrap(), item);
+    }
 
     #[test]
     fn ignores_windows_history_exclusions_and_sensitive_processes() {

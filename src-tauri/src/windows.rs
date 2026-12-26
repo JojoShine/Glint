@@ -310,6 +310,19 @@ pub fn dispatch_tray_menu_id<R: Runtime>(app: &AppHandle<R>, id: &str) {
             let _ = open_or_focus_singleton_window(app, "settings");
         }
         menu_ids::QUIT => {
+            #[cfg(windows)]
+            {
+                let state = app.state::<AppState>();
+                if let Ok(rec) = state.recording.lock() {
+                    if rec.is_busy() || rec.status().active {
+                        drop(rec);
+                        state.platform.show_user_feedback(
+                            "正在录制或保存", "请先结束录制并等待文件保存，再退出 Glint。", false, None, None,
+                        );
+                        return;
+                    }
+                };
+            }
             app.exit(0);
         }
         _ => {}

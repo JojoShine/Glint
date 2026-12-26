@@ -113,9 +113,8 @@ impl StorageService {
             .map_err(|e| format!("failed to parse settings {}: {e}", path.display()))?;
         // Windows 0.1.1 saved a hidden, always-on toggle. Require explicit opt-in.
         #[cfg(windows)]
-        if let Some(obj) = data.as_object_mut() {
-            let enabled = obj.remove("windowsClipboardHistoryEnabled").unwrap_or(false.into());
-            obj.insert("clipboardHistoryEnabled".into(), enabled);
+        if data.get("windowsHistoryOptIn").is_none() && data.is_object() {
+            data["clipboardHistoryEnabled"] = false.into();
         }
         // Older versions stored this action as a key in the typed shortcut map.
         if let Some(shortcuts) = data.get_mut("shortcuts").and_then(|v| v.as_object_mut()) {
@@ -134,7 +133,7 @@ impl StorageService {
         #[cfg(windows)]
         let data = {
             let mut data = serde_json::to_value(settings).map_err(|e| e.to_string())?;
-            data["windowsClipboardHistoryEnabled"] = settings.clipboard_history_enabled.into();
+            data["windowsHistoryOptIn"] = true.into();
             data
         };
         #[cfg(windows)]

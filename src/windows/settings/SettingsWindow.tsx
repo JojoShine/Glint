@@ -113,6 +113,7 @@ export function SettingsWindow() {
   });
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [version, setVersion] = useState('');
+  const [loginEnabled, setLoginEnabled] = useState(false);
   const [updateVersion, setUpdateVersion] = useState<string | null>(null);
   const [updating, setUpdating] = useState(false);
   const [newBlockedBundle, setNewBlockedBundle] = useState('');
@@ -165,6 +166,7 @@ export function SettingsWindow() {
         setVersion(current);
         setSettings(cfg);
         setPerms(p);
+        if (isWindows) setLoginEnabled(await invokeCommand<boolean>('plugin:autostart|is_enabled'));
       } catch (e) {
         flash('err', formatBridgeError(e));
       }
@@ -245,8 +247,16 @@ export function SettingsWindow() {
                 <ToggleRow
                   title="登录时启动 Glint"
                   description={isWindows ? '启动后仅在系统托盘显示图标' : '启动后仅在菜单栏显示图标'}
-                  checked={settings.launchAtLogin}
-                  onChange={(v) => persistSettings({ ...settings, launchAtLogin: v })}
+                  checked={isWindows ? loginEnabled : settings.launchAtLogin}
+                  onChange={async (v) => {
+                    if (!isWindows) return persistSettings({ ...settings, launchAtLogin: v });
+                    try {
+                      await invokeCommand(v ? 'plugin:autostart|enable' : 'plugin:autostart|disable');
+                      setLoginEnabled(v);
+                    } catch (e) {
+                      flash('err', formatBridgeError(e));
+                    }
+                  }}
                 />
                 <ToggleRow
                   title="截图时播放快门声"

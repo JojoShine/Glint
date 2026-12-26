@@ -45,6 +45,8 @@ export function LibraryWindow() {
 
   useEffect(() => {
     refresh();
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
   }, [refresh]);
 
   const visiblePins = useMemo(() => filterPinItems(pins, query), [pins, query]);
@@ -232,7 +234,9 @@ export function LibraryWindow() {
             >
               <ShieldCheck size={15} style={{ color: 'var(--glint-accent)' }} />
               <span>
-                隐私保护已开启：自动过滤 Lockora / 1Password / Bitwarden / 钥匙串及系统加密剪贴板项，仅保存在本机。
+                {isWindows
+                  ? '可在「偏好设置 → 托盘与剪贴板」开启本机历史。自动过滤常用密码管理器和标记为敏感的内容。'
+                  : '隐私保护已开启：自动过滤 Lockora / 1Password / Bitwarden / 钥匙串及系统加密剪贴板项，仅保存在本机。'}
               </span>
             </div>
 

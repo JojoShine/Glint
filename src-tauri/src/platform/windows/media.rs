@@ -91,7 +91,7 @@ fn record(
     let fps = screen.as_ref().map_or(50, |s| s.fps);
     let interval = Duration::from_secs_f64(1. / fps as f64);
     let mut video = None;
-    let mut gif = None;
+    let export_gif = screen.as_ref().is_some_and(|s| s.export_gif);
     if let Some(cfg) = screen {
         let (Some(x), Some(y), Some(width), Some(height)) =
             (cfg.crop_x, cfg.crop_y, cfg.crop_width, cfg.crop_height)
@@ -112,9 +112,6 @@ fn record(
             },
             Some(first),
         ));
-        if cfg.export_gif {
-            gif = Some(Gif::new(&path));
-        }
     }
     let dimensions = video.as_ref().map(|(_, c, _)| (c.width, c.height, fps));
     let mut encoder = Encoder::new(&path, dimensions, system || mic).map_err(|e| {
@@ -123,7 +120,15 @@ fn record(
         ))
     })?;
     let clock = Instant::now();
-    let audio = Audio::start(system, mic, clock)?;
+    let audio = match Audio::start(system, mic, clock) {
+        Ok(audio) => audio,
+        Err(err) => {
+            drop(encoder);
+            let _ = fs::remove_file(output);
+            return Err(err);
+        }
+    };
+    let mut gif = export_gif.then(|| Gif::new(&path));
     let result = (|| {
         let mut start = Some(ready);
         loop {
@@ -205,6 +210,17 @@ impl WindowsBackend {
 }
 
 impl MediaBackend for WindowsBackend {
+    fn take_recording_error(&self) -> Option<PlatformError> {
+        let mut active = self.recording.lock().ok()?;
+        if !active.as_ref()?.worker.is_finished() {
+            return None;
+        }
+        match active.take()?.worker.join() {
+            Ok(result) => result.err(),
+            Err(_) => Some(failed("录制线程异常")),
+        }
+    }
+
     fn start_screen_recording(&self, c: &ScreenRecordConfig) -> Result<(), PlatformError> {
         self.start(
             c.output_path.clone(),
@@ -232,6 +248,28 @@ impl MediaBackend for WindowsBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn recording_rejects_missing_selection_without_creating_a_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let output = dir.path().join("missing.mp4");
+        let backend = WindowsBackend::default();
+        let cfg = ScreenRecordConfig {
+            display_id: 0,
+            crop_x: None,
+            crop_y: None,
+            crop_width: None,
+            crop_height: None,
+            fps: 30,
+            capture_system_audio: false,
+            capture_microphone: false,
+            export_gif: true,
+            output_path: output.to_string_lossy().into_owned(),
+        };
+        assert!(backend.start_screen_recording(&cfg).is_err());
+        assert!(backend.recording.lock().unwrap().is_none());
+        assert_eq!(dir.path().read_dir().unwrap().count(), 0);
+    }
+
     #[test]
     fn gif_limits_duration_and_preserves_aspect_ratio() {
         use image::AnimationDecoder;

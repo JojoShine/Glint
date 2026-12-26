@@ -207,11 +207,43 @@ mod tests {
                 }
             }
             encoder.finish().unwrap();
-            let data = std::fs::read(path).unwrap();
-            let has = |tag| data.windows(4).any(|w| w == tag);
-            assert!(has(b"moov") && has(b"mdat"));
-            assert_eq!(has(b"avc1"), video);
-            assert_eq!(has(b"mp4a"), audio);
+            let _runtime = Runtime::start().unwrap();
+            unsafe {
+                let reader =
+                    MFCreateSourceReaderFromURL(&HSTRING::from(path.as_os_str()), None).unwrap();
+                for (stream, expected, subtype) in [
+                    (
+                        MF_SOURCE_READER_FIRST_VIDEO_STREAM,
+                        video,
+                        MFVideoFormat_H264,
+                    ),
+                    (
+                        MF_SOURCE_READER_FIRST_AUDIO_STREAM,
+                        audio,
+                        MFAudioFormat_AAC,
+                    ),
+                ] {
+                    let id = stream.0 as u32;
+                    let ty = reader.GetCurrentMediaType(id);
+                    assert_eq!(ty.is_ok(), expected, "{name} stream {id}");
+                    if !expected {
+                        continue;
+                    }
+                    let ty = ty.unwrap();
+                    assert_eq!(ty.GetGUID(&MF_MT_SUBTYPE).unwrap(), subtype);
+                    if subtype == MFVideoFormat_H264 {
+                        assert_eq!(
+                            ty.GetUINT64(&MF_MT_FRAME_SIZE).unwrap(),
+                            (322u64 << 32) | 242
+                        );
+                    }
+                    let mut sample = None;
+                    reader
+                        .ReadSample(id, 0, None, None, None, Some(&mut sample))
+                        .unwrap();
+                    assert!(sample.unwrap().GetTotalLength().unwrap() > 0);
+                }
+            }
         }
     }
 }

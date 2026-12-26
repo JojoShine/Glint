@@ -80,6 +80,15 @@ fn clipboard_owner() -> Option<String> {
     }
 }
 
+fn reveal_file(path: &Path) -> Result<(), PlatformError> {
+    let mut explorer = Command::new("explorer.exe");
+    if path.is_file() {
+        explorer.arg("/select,");
+    }
+    explorer.arg(path).spawn().map_err(failed)?;
+    Ok(())
+}
+
 fn shell_open(target: &str) -> Result<(), PlatformError> {
     let result = unsafe {
         ShellExecuteW(
@@ -230,11 +239,7 @@ impl CaptureBackend for WindowsBackend {
     }
 
     fn reveal_in_file_manager(&self, path: &Path) -> Result<(), PlatformError> {
-        Command::new("explorer.exe")
-            .arg(path)
-            .spawn()
-            .map_err(failed)?;
-        Ok(())
+        reveal_file(path)
     }
 
     fn check_permissions(&self) -> Result<PermissionStatus, PlatformError> {
@@ -299,10 +304,7 @@ impl CaptureBackend for WindowsBackend {
             ) == IDYES
             {
                 if let Some(path) = path {
-                    let _ = Command::new("explorer.exe")
-                        .arg("/select,")
-                        .arg(path)
-                        .spawn();
+                    let _ = reveal_file(&path);
                 }
             }
         });

@@ -461,9 +461,9 @@ mod tests {
         assert!(audio_items
             .iter()
             .any(|(id, label)| *id == menu_ids::TOGGLE_SCREEN_RECORD && label == "开始录屏"));
+        let expected = if cfg!(windows) { "管理系统托盘图标…" } else { "显示已隐藏菜单栏图标" };
         assert!(audio_items
             .iter()
-            .any(|(id, label)| *id == menu_ids::TOGGLE_MENUBAR_HIDER
-                && label == "显示已隐藏菜单栏图标"));
+            .any(|(id, label)| *id == menu_ids::TOGGLE_MENUBAR_HIDER && label == expected));
     }
 }
