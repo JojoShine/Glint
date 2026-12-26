@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>LSUIElement</key>
+  <true/>
+  <key>NSScreenCaptureUsageDescription</key>
+  <string>Glint 需要屏幕录制权限以进行区域截图、滚动长截图、窗口吸附识别、文字识别与录屏。</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Glint 需要麦克风权限以录制声音及录屏配音。</string>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>Glint 需要系统辅助控制权限以支持全局快捷键与滚动长截图自动滚动。</string>
+</dict>
+</plist>

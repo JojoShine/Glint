@@ -1,0 +1,133 @@
+.settings-window {
+  --rule: rgba(60, 60, 67, .14);
+  --group: #fff;
+  --toolbar: #f8f8fa;
+  --selected: #0066d6;
+  --control: #fff;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--glint-bg-solid);
+  color: var(--glint-text);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .settings-window {
+    --rule: rgba(255, 255, 255, .12);
+    --group: #2b2b2d;
+    --toolbar: #28282a;
+    --selected: #66b2ff;
+    --control: #48484b;
+  }
+  .settings-window .hig-segments { --glint-surface-elevated: #68686d; }
+}
+
+.settings-toolbar {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 9px 12px 10px;
+  background: var(--toolbar);
+  border-bottom: 1px solid var(--rule);
+}
+.settings-toolbar button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 76px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  color: var(--glint-text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+  transition: background-color 100ms;
+}
+.settings-toolbar button:hover { background: var(--glint-surface-hover); }
+.settings-toolbar button[aria-current] {
+  color: var(--selected);
+  background: var(--glint-accent-soft);
+  font-weight: 600;
+}
+.settings-window main { flex: 1; overflow: auto; }
+.settings-pane { max-width: 650px; margin: auto; padding: 24px 26px 30px; }
+.settings-heading, .settings-row, .permission-label, .permission-granted, .settings-refresh, .settings-path {
+  display: flex;
+  align-items: center;
+}
+.settings-heading, .settings-row { justify-content: space-between; gap: 16px; }
+.settings-heading { margin: 21px 2px 8px; font-weight: 600; }
+.settings-refresh { gap: 5px; font-size: 12px; font-weight: 400; color: var(--selected); }
+.settings-refresh:hover { text-decoration: underline; }
+.settings-group {
+  background: var(--group);
+  border: 1px solid var(--rule);
+  border-radius: 11px;
+  padding: 0 16px;
+}
+.settings-group > * {
+  min-height: 46px;
+  padding: 10px 0;
+}
+.settings-group > * + * { border-top: 1px solid var(--rule); }
+.settings-note, .permission-label p {
+  color: var(--glint-text-secondary);
+  font-size: 12px;
+  line-height: 17px;
+}
+.settings-pane > .settings-note { margin: 9px 3px; }
+.permission-label { gap: 12px; }
+.permission-label svg { color: var(--glint-text-secondary); }
+.permission-label p { margin-top: 2px; }
+.permission-granted { gap: 5px; color: var(--glint-success); font-size: 12px; }
+.settings-path { gap: 9px; }
+.settings-row .settings-path { width: 74%; }
+.settings-path input { flex: 1; min-width: 0; }
+.settings-window input:not([type="range"]) {
+  height: 26px;
+  padding: 0 8px;
+  user-select: text;
+  background: var(--glint-surface-hover);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font-size: 12px;
+}
+.settings-window .hig-btn {
+  padding: 3px 11px;
+  min-height: 25px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  background: var(--control);
+  border: 1px solid var(--glint-border-strong);
+  border-radius: 6px;
+  box-shadow: var(--glint-shadow-sm);
+}
+.settings-window :is(button,input):focus-visible {
+  outline: 3px solid var(--glint-accent);
+  outline-offset: 2px;
+}
+.settings-window .hig-segments button { min-width: 56px; font-size: 12px; padding: 3px 12px; }
+.settings-window .shortcut-group > * { min-height: 35px; padding: 4px 0; }
+.settings-slider > div { padding: 0; }
+.settings-slider > div > div { font-size: 12px; }
+.settings-window .shortcut-group > :last-child { padding: 10px 0; }
+.settings-window .shortcut-group .font-mono { font: inherit; font-variant-numeric: tabular-nums; min-width: 78px; }
+.settings-feedback {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--glint-surface-elevated);
+  box-shadow: var(--glint-shadow-md);
+  pointer-events: none;
+  font-size: 12px;
+}
+.settings-feedback svg { color: var(--glint-success); }
+.settings-feedback[role="alert"] { color: var(--glint-danger); }

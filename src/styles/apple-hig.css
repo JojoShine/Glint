@@ -1,0 +1,153 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light dark;
+  --glint-bg: rgba(245, 245, 247, 0.86);
+  --glint-bg-solid: #f5f5f7;
+  --glint-sidebar: rgba(236, 236, 240, 0.78);
+  --glint-surface: rgba(255, 255, 255, 0.82);
+  --glint-surface-elevated: rgba(255, 255, 255, 0.94);
+  --glint-surface-hover: rgba(0, 0, 0, 0.05);
+  --glint-border: rgba(0, 0, 0, 0.11);
+  --glint-border-strong: rgba(0, 0, 0, 0.18);
+  --glint-text: #1d1d1f;
+  --glint-text-secondary: #515154;
+  --glint-text-tertiary: #6e6e73;
+  --glint-accent: #007aff;
+  --glint-accent-hover: #0066d6;
+  --glint-accent-soft: rgba(0, 122, 255, 0.12);
+  --glint-danger: #d70015;
+  --glint-success: #248a3d;
+  --glint-warning: #c93400;
+  --glint-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --glint-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  --glint-shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --glint-bg: rgba(30, 30, 32, 0.86);
+    --glint-bg-solid: #1e1e20;
+    --glint-sidebar: rgba(40, 40, 44, 0.82);
+    --glint-surface: rgba(48, 48, 52, 0.84);
+    --glint-surface-elevated: rgba(58, 58, 62, 0.94);
+    --glint-surface-hover: rgba(255, 255, 255, 0.08);
+    --glint-border: rgba(255, 255, 255, 0.14);
+    --glint-border-strong: rgba(255, 255, 255, 0.24);
+    --glint-text: #f5f5f7;
+    --glint-text-secondary: #c7c7cc;
+    --glint-text-tertiary: #a1a1a6;
+    --glint-accent: #0a84ff;
+    --glint-accent-hover: #409cff;
+    --glint-accent-soft: rgba(10, 132, 255, 0.22);
+    --glint-danger: #ff453a;
+    --glint-success: #30d158;
+    --glint-warning: #ff9f0a;
+    --glint-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --glint-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+    --glint-shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.58), 0 0 0 0.5px rgba(255, 255, 255, 0.16);
+  }
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  color: var(--glint-text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  user-select: none;
+}
+
+.hig-window {
+  background: var(--glint-bg);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  color: var(--glint-text);
+}
+
+.hig-glass {
+  background: var(--glint-surface-elevated);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 0.5px solid var(--glint-border);
+  box-shadow: var(--glint-shadow-md);
+}
+
+.hig-card {
+  background: var(--glint-surface);
+  border: 0.5px solid var(--glint-border);
+  border-radius: 10px;
+  box-shadow: var(--glint-shadow-sm);
+}
+
+.hig-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--glint-text);
+  background: var(--glint-surface-elevated);
+  border: 0.5px solid var(--glint-border-strong);
+  transition: background-color 120ms ease, transform 90ms ease, border-color 120ms ease;
+  cursor: default;
+}
+
+.hig-btn:hover:not(:disabled) {
+  background: var(--glint-surface-hover);
+}
+
+.hig-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.hig-btn:disabled {
+  opacity: 0.48;
+}
+
+.hig-btn-primary {
+  background: var(--glint-accent);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.hig-btn-primary:hover:not(:disabled) {
+  background: var(--glint-accent-hover);
+}
+
+.hig-btn-danger {
+  color: var(--glint-danger);
+}
+
+.hig-kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-family: "SF Mono", ui-monospace, Menlo, monospace;
+  font-size: 11px;
+  color: var(--glint-text-secondary);
+  background: var(--glint-surface-hover);
+  border: 0.5px solid var(--glint-border);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
