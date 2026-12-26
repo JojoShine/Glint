@@ -16,12 +16,6 @@ pub enum ShortcutAction {
     OpenLibrary,
 }
 
-impl ShortcutAction {
-    pub fn available(self) -> bool {
-        !cfg!(windows) || !matches!(self, Self::Ocr | Self::LongScreenshot | Self::ToggleScreenRecord | Self::ToggleAudioRecord)
-    }
-}
-
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ShortcutError {
     #[error("failed to unregister shortcut {key}: {reason}")]

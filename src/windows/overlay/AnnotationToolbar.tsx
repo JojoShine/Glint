@@ -563,32 +563,31 @@ export function AnnotationToolbar({
 
         <button
           type="button"
-          title="撤销 (⌘Z)"
-          aria-label="撤销 (⌘Z)"
+          title={isWindows ? '撤销 (Ctrl+Z)' : '撤销 (⌘Z)'}
+          aria-label={isWindows ? '撤销 (Ctrl+Z)' : '撤销 (⌘Z)'}
           disabled={!canUndo}
           onClick={onUndo}
           className="group relative flex h-7 w-7 items-center justify-center rounded-[7px] transition-colors hover:bg-black/[0.06] disabled:pointer-events-none disabled:opacity-35 dark:hover:bg-white/[0.11]"
           style={{ color: 'var(--glint-text)' }}
         >
           <IconUndo />
-          <TooltipPill label="撤销 (⌘Z)" placeBelow={placeTooltipBelow} />
+          <TooltipPill label={isWindows ? '撤销 (Ctrl+Z)' : '撤销 (⌘Z)'} placeBelow={placeTooltipBelow} />
         </button>
         <button
           type="button"
-          title="重做 (⇧⌘Z)"
-          aria-label="重做 (⇧⌘Z)"
+          title={isWindows ? '重做 (Ctrl+Shift+Z)' : '重做 (⇧⌘Z)'}
+          aria-label={isWindows ? '重做 (Ctrl+Shift+Z)' : '重做 (⇧⌘Z)'}
           disabled={!canRedo}
           onClick={onRedo}
           className="group relative flex h-7 w-7 items-center justify-center rounded-[7px] transition-colors hover:bg-black/[0.06] disabled:pointer-events-none disabled:opacity-35 dark:hover:bg-white/[0.11]"
           style={{ color: 'var(--glint-text)' }}
         >
           <IconRedo />
-          <TooltipPill label="重做 (⇧⌘Z)" placeBelow={placeTooltipBelow} />
+          <TooltipPill label={isWindows ? '重做 (Ctrl+Shift+Z)' : '重做 (⇧⌘Z)'} placeBelow={placeTooltipBelow} />
         </button>
 
         <div className="mx-1.5 h-4 w-px" style={{ background: 'var(--glint-border-strong)' }} />
 
-        {!isWindows && (<>
         <button
           type="button"
           title="识别文字 OCR"
@@ -614,7 +613,6 @@ export function AnnotationToolbar({
           <span>滚动截图</span>
           <TooltipPill label="滚动长截图" placeBelow={placeTooltipBelow} />
         </button>
-        </>)}
         <button
           type="button"
           title="带壳美化"

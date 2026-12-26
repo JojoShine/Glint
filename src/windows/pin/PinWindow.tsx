@@ -1,4 +1,3 @@
-import { isWindows } from '../../lib/tauri-bridge';
 import React, { useEffect, useMemo, useState } from 'react';
 import { getCurrentWindow, LogicalSize } from '@tauri-apps/api/window';
 import { Copy, Download, Pin, ScanText, Sparkles, X } from 'lucide-react';
@@ -148,18 +147,16 @@ export function PinWindow() {
           >
             <Copy size={13} /> 复制图片
           </button>
-          {!isWindows && (
-            <button
-              type="button"
-              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left hover:bg-black/5 dark:hover:bg-white/10"
-              onClick={async () => {
-                await invokeCommand('ocr_pin_item', { pinId: payload.id });
-                setMenuPos(null);
-              }}
-            >
-              <ScanText size={13} /> 识别文字 OCR
-            </button>
-          )}
+          <button
+            type="button"
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left hover:bg-black/5 dark:hover:bg-white/10"
+            onClick={async () => {
+              await invokeCommand('ocr_pin_item', { pinId: payload.id });
+              setMenuPos(null);
+            }}
+          >
+            <ScanText size={13} /> 识别文字 OCR
+          </button>
           <button
             type="button"
             className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left hover:bg-black/5 dark:hover:bg-white/10"

@@ -476,7 +476,6 @@ pub fn update_shortcuts<R: Runtime>(
             Ok(())
         },
         |action, key| {
-            if !action.available() { return Ok(()); }
             let handle = app.clone();
             app.global_shortcut()
                 .on_shortcut(key, move |_app, _shortcut, event| {

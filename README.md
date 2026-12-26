@@ -1,12 +1,19 @@
 # Glint
 
-Glint 是一款基于 Tauri 2、Rust 和 React 的截图与标注工具。macOS 版支持 Apple Silicon 和 Intel，Windows x64 版目前提供基础截图功能。
+Glint 是一款基于 Tauri 2、Rust 和 React 的截图与标注工具。支持 macOS（Apple Silicon、Intel）和 Windows x64。
 
 ## 截图操作
 
 按 `⌥A`（Windows 用 `Alt+A`），拖动框选或点按窗口。在「选择区域」工具下，拖动框内空白处移动选区，拖动四边或四角缩放。方向键每次移动一个实际像素，框外拖动重新选取。标注跟随画面内容，拖动标注可单独调整位置。`Enter` 复制，`Esc` 退出。
 
-Windows 版支持区域与窗口截图、调整选区、标注、复制、保存、延时截图、贴图、图片美化及应用内更新。滚动截图、录屏录音、OCR、菜单栏隐藏和剪贴板历史目前仅支持 macOS。
+## Windows 操作
+
+Windows 默认快捷键与下表对应，使用 `Alt` 代替 `⌥`，使用 `Ctrl` 代替 `⌘`。
+
+- 按 `Alt+L` 框选后向下滚动，或从截图工具栏点「滚动截图」，完成后保存或复制。
+- 按 `Alt+O` 使用本机 Windows OCR 和二维码识别。文字识别需要安装对应的 Windows OCR 语言组件。二维码可单独识别。
+- 按 `Alt+W` 框选录屏区域并确认，再按一次结束。MP4 可包含系统声音和麦克风，支持另存前 15 秒为 GIF。按 `Alt+E` 开始或停止 M4A 录音。录制使用 Windows Media Foundation，麦克风访问可从「偏好设置 → 通用」打开系统设置。
+- 在「偏好设置 → 托盘与剪贴板」手动开启本机剪贴板历史，按 `Alt+F` 查看。可以用进程名（如 `example.exe`）排除应用。系统托盘图标由 Windows 任务栏设置管理。
 
 ## 更新与发布
 

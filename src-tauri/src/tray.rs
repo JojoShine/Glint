@@ -116,7 +116,9 @@ pub fn build_tray_menu_entries(
             None
         },
     );
-    let hider_label = if state.menubar_hidden {
+    let hider_label = if cfg!(windows) {
+        "管理系统托盘图标…".to_string()
+    } else if state.menubar_hidden {
         "显示已隐藏菜单栏图标".to_string()
     } else {
         "隐藏菜单栏".to_string()
@@ -193,12 +195,9 @@ fn build_tray_menu_with_handles<R: Runtime>(
     let mut screen_rec_item = None;
     let mut audio_rec_item = None;
 
-    let mut separator = false;
     for entry in build_tray_menu_entries(state, shortcuts) {
         match entry {
             TrayMenuEntry::Separator => {
-                if separator { continue; }
-                separator = true;
                 let sep = PredefinedMenuItem::separator(app)?;
                 menu.append(&sep)?;
             }
@@ -207,10 +206,6 @@ fn build_tray_menu_with_handles<R: Runtime>(
                 label,
                 accelerator,
             } => {
-                if cfg!(windows) && matches!(id, menu_ids::OCR | menu_ids::TOGGLE_SCREEN_RECORD | menu_ids::TOGGLE_AUDIO_RECORD | menu_ids::TOGGLE_MENUBAR_HIDER) {
-                    continue;
-                }
-                separator = false;
                 let item = MenuItem::with_id(app, id, &label, true, accelerator.as_deref())?;
                 if id == menu_ids::TOGGLE_SCREEN_RECORD {
                     screen_rec_item = Some(item.clone());
@@ -308,6 +303,8 @@ pub fn set_tray_recording_state<R: Runtime>(
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
         let icon_bytes: &[u8] = if active {
             include_bytes!("../icons/tray-recording.png")
+        } else if cfg!(windows) {
+            include_bytes!("../icons/32x32.png")
         } else {
             include_bytes!("../icons/tray-template.png")
         };
@@ -324,6 +321,9 @@ pub fn set_tray_recording_state<R: Runtime>(
         {
             tray.set_icon(Some(icon))?;
         }
+        #[cfg(windows)]
+        tray.set_tooltip(Some(label.unwrap_or("Glint")))?;
+        #[cfg(not(windows))]
         tray.set_title(label)?;
     }
     Ok(())
@@ -334,6 +334,9 @@ pub fn set_tray_title_only<R: Runtime>(
     label: Option<&str>,
 ) -> tauri::Result<()> {
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        #[cfg(windows)]
+        tray.set_tooltip(Some(label.unwrap_or("Glint")))?;
+        #[cfg(not(windows))]
         tray.set_title(label)?;
     }
     Ok(())

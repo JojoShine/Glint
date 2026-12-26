@@ -167,6 +167,7 @@ pub fn open_overlay_window<R: Runtime>(app: &AppHandle<R>, mode: &str) -> Result
         let win = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(url.into()))
             .title("Glint Capture")
             .visible(!cfg!(windows))
+            .content_protected(cfg!(windows))
             .position(d.x, d.y)
             .inner_size(d.width, d.height)
             .decorations(false)
@@ -297,6 +298,9 @@ pub fn dispatch_tray_menu_id<R: Runtime>(app: &AppHandle<R>, id: &str) {
         menu_ids::PIN_CLIPBOARD => dispatch_shortcut_action(app, ShortcutAction::PinClipboard),
         menu_ids::OPEN_LIBRARY => dispatch_shortcut_action(app, ShortcutAction::OpenLibrary),
         menu_ids::TOGGLE_MENUBAR_HIDER => {
+            #[cfg(windows)]
+            let _ = app.state::<AppState>().platform.open_permission_settings("taskbar");
+            #[cfg(not(windows))]
             let _ = crate::commands::toggle_menubar_hider_inner(app, None);
         }
         menu_ids::OPEN_LAST_DIR => {

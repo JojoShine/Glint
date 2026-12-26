@@ -6,7 +6,7 @@ use thiserror::Error;
 pub mod macos;
 pub mod stub;
 #[cfg(windows)]
-mod windows;
+pub(crate) mod windows;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -266,7 +266,7 @@ pub fn create_platform_backend() -> std::sync::Arc<dyn PlatformBackend> {
     }
     #[cfg(windows)]
     {
-        std::sync::Arc::new(windows::WindowsBackend)
+        std::sync::Arc::new(windows::WindowsBackend::default())
     }
     #[cfg(not(any(target_os = "macos", windows)))]
     {

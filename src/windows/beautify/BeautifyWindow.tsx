@@ -7,7 +7,7 @@ import {
   BeautifyConfig,
   renderBeautifyCanvas,
 } from '../../lib/beautify-render';
-import { invokeCommand, isTauriRuntime } from '../../lib/tauri-bridge';
+import { invokeCommand, isTauriRuntime, isWindows } from '../../lib/tauri-bridge';
 
 interface PendingImagePayload {
   mode: string;
@@ -118,7 +118,7 @@ export function BeautifyWindow() {
             <ImagePlus size={28} strokeWidth={1.5} />
             <div className="text-sm font-medium">尚未载入截图</div>
             <p className="max-w-xs text-xs" style={{ color: 'var(--glint-text-tertiary)' }}>
-              按 <span className="hig-kbd">⌥R</span> 框选带壳截图，或点击右侧按钮从当前剪贴板导入。
+              按 <span className="hig-kbd">{isWindows ? 'Alt+R' : '⌥R'}</span> 框选带壳截图，或点击右侧按钮从当前剪贴板导入。
             </p>
           </div>
         )}

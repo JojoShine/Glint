@@ -70,7 +70,7 @@ export function LibraryWindow() {
               ['pins', `贴图库 (${pins.length})`],
               ['clipboard', `剪贴板 (${clipboard.length})`],
             ] as const
-          ).filter(([id]) => !isWindows || id !== 'clipboard').map(([id, label]) => (
+          ).map(([id, label]) => (
             <button
               key={id}
               type="button"
@@ -132,8 +132,8 @@ export function LibraryWindow() {
               <Pin size={26} strokeWidth={1.5} />
               <p className="text-sm font-medium">暂无贴图记录</p>
               <p className="text-xs" style={{ color: 'var(--glint-text-tertiary)' }}>
-                按 <span className="hig-kbd">⌥A</span> 截图后点击贴图，或按{' '}
-                <span className="hig-kbd">⌥S</span> 从剪贴板贴图
+                按 <span className="hig-kbd">{isWindows ? 'Alt+A' : '⌥A'}</span> 截图后点击贴图，或按{' '}
+                <span className="hig-kbd">{isWindows ? 'Alt+S' : '⌥S'}</span> 从剪贴板贴图
               </p>
             </div>
           ) : (
@@ -183,18 +183,16 @@ export function LibraryWindow() {
                         >
                           <Copy size={12} />
                         </button>
-                        {!isWindows && (
-                          <button
-                            type="button"
-                            title="识别文字 OCR"
-                            className="hig-btn px-2 py-1 text-[11px]"
-                            onClick={async () => {
-                              await invokeCommand('ocr_pin_item', { pinId: pin.id });
-                            }}
-                          >
-                            <ScanText size={12} />
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          title="识别文字 OCR"
+                          className="hig-btn px-2 py-1 text-[11px]"
+                          onClick={async () => {
+                            await invokeCommand('ocr_pin_item', { pinId: pin.id });
+                          }}
+                        >
+                          <ScanText size={12} />
+                        </button>
                         <button
                           type="button"
                           title={isWindows ? "在资源管理器中显示" : "在访达中显示"}

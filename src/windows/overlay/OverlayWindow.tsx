@@ -1240,7 +1240,7 @@ export function OverlayWindow() {
           >
             <span>Enter 确认</span>
             <span aria-hidden="true">·</span>
-            <span>⇧Enter 换行</span>
+            <span>{isWindows ? 'Shift+Enter' : '⇧Enter'} 换行</span>
             <span aria-hidden="true">·</span>
             <span>Esc 取消</span>
           </div>

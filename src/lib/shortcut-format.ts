@@ -1,3 +1,5 @@
+import { isWindows } from './tauri-bridge';
+
 const CODE_MAP: Record<string, string> = {
   Comma: ',',
   Period: '.',
@@ -62,7 +64,8 @@ export function formatKeyEventToShortcut(e: {
   return [...mods, keyToken].join('+');
 }
 
-export function formatShortcutDisplay(binding: string): string {
+export function formatShortcutDisplay(binding: string, windows = isWindows): string {
+  if (windows) return binding.replaceAll('CmdOrCtrl+', 'Ctrl+').replaceAll('Cmd+', 'Win+');
   return binding
     .replaceAll('CmdOrCtrl+', '⌘')
     .replaceAll('Cmd+', '⌘')

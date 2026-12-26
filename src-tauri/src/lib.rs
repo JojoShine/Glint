@@ -50,7 +50,9 @@ pub fn run() {
             let watcher_storage = Arc::clone(&storage_arc);
             let watcher_clipboard = Arc::clone(&clipboard_arc);
             std::thread::spawn(move || {
-                if cfg!(windows) { return; }
+                #[cfg(windows)]
+                let mut last_change_count = platform::windows::clipboard_sequence();
+                #[cfg(not(windows))]
                 let mut last_change_count: i64 = watcher_platform
                     .read_pasteboard()
                     .map(|s| s.change_count)
@@ -68,9 +70,18 @@ pub fn run() {
                                 cfg.clipboard_history_limit,
                                 cfg.clipboard_blocked_bundles,
                             ),
-                            None => (true, 50, vec![]),
+                            None => continue,
                         }
                     };
+                    #[cfg(windows)]
+                    {
+                        let sequence = platform::windows::clipboard_sequence();
+                        if !enabled || sequence == 0 || last_change_count == 0 {
+                            last_change_count = sequence;
+                            continue;
+                        }
+                        if last_change_count == sequence { continue; }
+                    }
                     if !enabled {
                         continue;
                     }
@@ -113,7 +124,6 @@ pub fn run() {
 
             // Register configured global shortcuts
             for (&action, key) in &initial_settings.shortcuts {
-                if !action.available() { continue; }
                 let handle = app.handle().clone();
                 if let Err(err) = app.global_shortcut().on_shortcut(
                     key.as_str(),

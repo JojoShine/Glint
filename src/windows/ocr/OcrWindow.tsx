@@ -10,6 +10,7 @@ import {
   formatBridgeError,
   invokeCommand,
   isTauriRuntime,
+  isWindows,
 } from '../../lib/tauri-bridge';
 import {
   classifyOcrContent,
@@ -17,6 +18,8 @@ import {
   normalizeOcrResult,
   OcrResult,
 } from './ocr-helpers';
+
+const engine = isWindows ? 'Windows OCR' : 'Apple Vision';
 
 interface PendingImagePayload {
   id?: number;
@@ -159,7 +162,7 @@ export function OcrWindow() {
             <ScanText size={16} style={{ color: 'var(--glint-accent)' }} />
           )}
           <span className="text-sm font-semibold">
-            {isQrOnly ? '二维码识别' : 'Apple Vision 离线识别'}
+            {isQrOnly ? '二维码识别' : `${engine} 离线识别`}
           </span>
         </div>
       </header>
@@ -267,12 +270,12 @@ export function OcrWindow() {
           onChange={(e) => setOriginalText(e.target.value)}
           placeholder={
             busyOcr
-              ? '正在通过 Apple Vision 离线识别文字与二维码...'
+              ? `正在通过 ${engine} 离线识别文字与二维码...`
               : isQrOnly
                 ? '此截图仅包含二维码（已在上方展示），未检测到额外普通文字。'
                 : hasCompletedRun && contentKind === 'empty'
                   ? '未在所选区域识别到文字或二维码。'
-                  : '框选区域后将自动通过 Apple Vision 离线识别文字与二维码...'
+                  : `框选区域后将自动通过 ${engine} 离线识别文字与二维码...`
           }
           className="flex-1 resize-none bg-transparent text-[13px] leading-relaxed outline-none select-text"
           style={{ color: 'var(--glint-text)', userSelect: 'text' }}

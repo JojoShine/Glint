@@ -43,7 +43,7 @@ impl Default for AppSettings {
             record_system_audio: true,
             record_microphone: false,
             record_export_gif: false,
-            clipboard_history_enabled: true,
+            clipboard_history_enabled: !cfg!(windows),
             clipboard_history_limit: 50,
             clipboard_blocked_bundles: vec![],
             menubar_hidden: false,
@@ -111,6 +111,12 @@ impl StorageService {
             .map_err(|e| format!("failed to read settings {}: {e}", path.display()))?;
         let mut data: serde_json::Value = serde_json::from_str(&raw)
             .map_err(|e| format!("failed to parse settings {}: {e}", path.display()))?;
+        // Windows 0.1.1 saved a hidden, always-on toggle. Require explicit opt-in.
+        #[cfg(windows)]
+        if let Some(obj) = data.as_object_mut() {
+            let enabled = obj.remove("windowsClipboardHistoryEnabled").unwrap_or(false.into());
+            obj.insert("clipboardHistoryEnabled".into(), enabled);
+        }
         // Older versions stored this action as a key in the typed shortcut map.
         if let Some(shortcuts) = data.get_mut("shortcuts").and_then(|v| v.as_object_mut()) {
             shortcuts.remove("translate");
@@ -125,6 +131,14 @@ impl StorageService {
     }
 
     pub fn save_settings(&self, settings: &AppSettings) -> Result<(), String> {
+        #[cfg(windows)]
+        let data = {
+            let mut data = serde_json::to_value(settings).map_err(|e| e.to_string())?;
+            data["windowsClipboardHistoryEnabled"] = settings.clipboard_history_enabled.into();
+            data
+        };
+        #[cfg(windows)]
+        let settings = &data;
         self.write_json_atomic(&self.settings_path(), settings)
     }
 
@@ -253,6 +267,20 @@ impl StorageService {
 mod tests {
     use super::*;
     use tempfile::TempDir;
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_history_requires_opt_in_even_after_upgrade() {
+        let tmp = TempDir::new().unwrap();
+        let svc = StorageService::new(tmp.path().into()).unwrap();
+        let mut old = AppSettings::default();
+        assert!(!old.clipboard_history_enabled);
+        old.clipboard_history_enabled = true;
+        svc.write_json_atomic(&svc.settings_path(), &old).unwrap();
+        assert!(!svc.load_settings().unwrap().clipboard_history_enabled);
+        svc.save_settings(&old).unwrap();
+        assert!(svc.load_settings().unwrap().clipboard_history_enabled);
+    }
 
     #[test]
     fn legacy_translation_settings_do_not_break_custom_shortcuts() {

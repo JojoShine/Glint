@@ -59,7 +59,7 @@ const SECTIONS: Array<{ id: SectionId; label: string; Icon: typeof Settings }> =
   { id: 'shortcuts', label: '快捷键', Icon: Keyboard },
   { id: 'capture', label: '截图与标注', Icon: Camera },
   { id: 'media', label: '录屏与录音', Icon: Video },
-  { id: 'menubar', label: '菜单栏与剪贴板', Icon: ClipboardList },
+  { id: 'menubar', label: isWindows ? '托盘与剪贴板' : '菜单栏与剪贴板', Icon: ClipboardList },
 ];
 
 const SHORTCUT_LABELS: Array<[string, string]> = [
@@ -86,7 +86,7 @@ const FALLBACK_SETTINGS: AppSettings = {
   recordSystemAudio: true,
   recordMicrophone: false,
   recordExportGif: false,
-  clipboardHistoryEnabled: true,
+  clipboardHistoryEnabled: !isWindows,
   clipboardHistoryLimit: 50,
   clipboardBlockedBundles: [],
   menubarHidden: false,
@@ -126,6 +126,10 @@ export function SettingsWindow() {
     const timer = setTimeout(() => setFeedback(null), 2600);
     return () => clearTimeout(timer);
   }, [feedback]);
+
+  const openWindowsSettings = (permission: 'microphone' | 'taskbar') =>
+    invokeCommand('open_permission_settings', { permission })
+      .catch((e) => flash('err', formatBridgeError(e)));
 
   const checkUpdate = async () => {
     setUpdating(true);
@@ -202,7 +206,7 @@ export function SettingsWindow() {
   return (
     <div className="settings-window">
       <nav aria-label="偏好设置" className="settings-toolbar" data-tauri-drag-region>
-        {SECTIONS.filter(({ id }) => !isWindows || (id !== 'media' && id !== 'menubar')).map(({ id, label, Icon }) => (
+        {SECTIONS.map(({ id, label, Icon }) => (
           <button
             key={id}
             type="button"
@@ -240,17 +244,15 @@ export function SettingsWindow() {
                 </div>
                 <ToggleRow
                   title="登录时启动 Glint"
-                  description="启动后仅在菜单栏显示图标"
+                  description={isWindows ? '启动后仅在系统托盘显示图标' : '启动后仅在菜单栏显示图标'}
                   checked={settings.launchAtLogin}
                   onChange={(v) => persistSettings({ ...settings, launchAtLogin: v })}
                 />
-                {!isWindows && (
-                  <ToggleRow
-                    title="截图时播放快门声"
-                    checked={settings.playCaptureSound}
-                    onChange={(v) => persistSettings({ ...settings, playCaptureSound: v })}
-                  />
-                )}
+                <ToggleRow
+                  title="截图时播放快门声"
+                  checked={settings.playCaptureSound}
+                  onChange={(v) => persistSettings({ ...settings, playCaptureSound: v })}
+                />
                 <div className="settings-row">
                   <span>Glint {version}</span>
                   <button className="hig-btn" type="button" onClick={checkUpdate} disabled={updating}>
@@ -260,7 +262,14 @@ export function SettingsWindow() {
                   </button>
                 </div>
               </section>
-              {!isWindows && (<>
+              {isWindows ? (
+                <section className="settings-group" aria-label="系统权限">
+                  <div className="settings-row">
+                    <span>麦克风访问权限</span>
+                    <button type="button" className="hig-btn" onClick={() => openWindowsSettings('microphone')}>打开隐私设置…</button>
+                  </div>
+                </section>
+              ) : (<>
               <div className="settings-heading">
                 <h2>系统权限</h2>
                 <button type="button" className="settings-refresh" onClick={refreshPermissions}>
@@ -300,7 +309,7 @@ export function SettingsWindow() {
 
           {section === 'shortcuts' && (
             <section className="settings-group shortcut-group">
-              {SHORTCUT_LABELS.filter(([id]) => !isWindows || !['long_screenshot', 'ocr', 'toggle_screen_record', 'toggle_audio_record'].includes(id)).map(([action, label]) => (
+              {SHORTCUT_LABELS.map(([action, label]) => (
                 <ShortcutRecorder
                   key={action}
                   label={label}
@@ -385,7 +394,7 @@ export function SettingsWindow() {
               />
               <ToggleRow
                 title="录屏时包含麦克风声音"
-                description="需要 macOS 15 或更高版本和麦克风权限"
+                description={isWindows ? '需在 Windows 中允许桌面应用访问麦克风' : '需要 macOS 15 或更高版本和麦克风权限'}
                 checked={settings.recordMicrophone}
                 onChange={(v) => persistSettings({ ...settings, recordMicrophone: v })}
               />
@@ -401,16 +410,23 @@ export function SettingsWindow() {
           {section === 'menubar' && (
             <>
               <section className="settings-group">
-                <ToggleRow
-                  title="隐藏 Glint 左侧的菜单栏图标"
-                  checked={settings.menubarHidden}
-                  onChange={async (v) => {
-                    if (isTauriRuntime()) {
-                      await invokeCommand('toggle_menubar_hider', { hidden: v });
-                    }
-                    await persistSettings({ ...settings, menubarHidden: v });
-                  }}
-                />
+                {isWindows ? (
+                  <div className="settings-row">
+                    <span>系统托盘图标</span>
+                    <button type="button" className="hig-btn" onClick={() => openWindowsSettings('taskbar')}>打开任务栏设置…</button>
+                  </div>
+                ) : (
+                  <ToggleRow
+                    title="隐藏 Glint 左侧的菜单栏图标"
+                    checked={settings.menubarHidden}
+                    onChange={async (v) => {
+                      if (isTauriRuntime()) {
+                        await invokeCommand('toggle_menubar_hider', { hidden: v });
+                      }
+                      await persistSettings({ ...settings, menubarHidden: v });
+                    }}
+                  />
+                )}
               </section>
               <div className="settings-heading"><h2>剪贴板</h2></div>
               <section className="settings-group">
@@ -432,13 +448,13 @@ export function SettingsWindow() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <div className="font-medium">额外忽略的应用 Bundle ID</div>
+                  <div className="font-medium">{isWindows ? '额外忽略的应用进程名' : '额外忽略的应用 Bundle ID'}</div>
                   <div className="settings-path">
                     <input
-                      aria-label="忽略的应用 Bundle ID"
+                      aria-label={isWindows ? '忽略的应用进程名' : '忽略的应用 Bundle ID'}
                       value={newBlockedBundle}
                       onChange={(e) => setNewBlockedBundle(e.target.value)}
-                      placeholder="例如 com.example.passwordmanager"
+                      placeholder={isWindows ? '例如 passwordmanager.exe' : '例如 com.example.passwordmanager'}
                     />
                     <button
                       type="button"
