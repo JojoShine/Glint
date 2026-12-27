@@ -43,7 +43,7 @@ impl Default for AppSettings {
             record_system_audio: true,
             record_microphone: false,
             record_export_gif: false,
-            clipboard_history_enabled: !cfg!(windows),
+            clipboard_history_enabled: true,
             clipboard_history_limit: 50,
             clipboard_blocked_bundles: vec![],
             menubar_hidden: false,
@@ -111,10 +111,8 @@ impl StorageService {
             .map_err(|e| format!("failed to read settings {}: {e}", path.display()))?;
         let mut data: serde_json::Value = serde_json::from_str(&raw)
             .map_err(|e| format!("failed to parse settings {}: {e}", path.display()))?;
-        // Windows 0.1.1 saved a hidden, always-on toggle. Require explicit opt-in.
-        #[cfg(windows)]
-        if data.get("windowsHistoryOptIn").is_none() && data.is_object() {
-            data["clipboardHistoryEnabled"] = false.into();
+        if let Some(obj) = data.as_object_mut() {
+            obj.entry("clipboardHistoryEnabled").or_insert(true.into());
         }
         // Older versions stored this action as a key in the typed shortcut map.
         if let Some(shortcuts) = data.get_mut("shortcuts").and_then(|v| v.as_object_mut()) {
@@ -130,14 +128,6 @@ impl StorageService {
     }
 
     pub fn save_settings(&self, settings: &AppSettings) -> Result<(), String> {
-        #[cfg(windows)]
-        let data = {
-            let mut data = serde_json::to_value(settings).map_err(|e| e.to_string())?;
-            data["windowsHistoryOptIn"] = true.into();
-            data
-        };
-        #[cfg(windows)]
-        let settings = &data;
         self.write_json_atomic(&self.settings_path(), settings)
     }
 
@@ -267,18 +257,30 @@ mod tests {
     use super::*;
     use tempfile::TempDir;
 
-    #[cfg(windows)]
     #[test]
-    fn windows_history_requires_opt_in_even_after_upgrade() {
+    fn clipboard_history_defaults_on_and_preserves_saved_preferences() {
         let tmp = TempDir::new().unwrap();
         let svc = StorageService::new(tmp.path().into()).unwrap();
-        let mut old = AppSettings::default();
-        assert!(!old.clipboard_history_enabled);
-        old.clipboard_history_enabled = true;
-        svc.write_json_atomic(&svc.settings_path(), &old).unwrap();
-        assert!(!svc.load_settings().unwrap().clipboard_history_enabled);
-        svc.save_settings(&old).unwrap();
+        let settings = svc.load_settings().unwrap();
+        assert!(settings.clipboard_history_enabled);
+
+        let mut legacy = serde_json::to_value(&settings).unwrap();
+        legacy.as_object_mut().unwrap().remove("clipboardHistoryEnabled");
+        svc.write_json_atomic(&svc.settings_path(), &legacy).unwrap();
         assert!(svc.load_settings().unwrap().clipboard_history_enabled);
+
+        for enabled in [true, false] {
+            legacy["clipboardHistoryEnabled"] = enabled.into();
+            svc.write_json_atomic(&svc.settings_path(), &legacy).unwrap();
+            assert_eq!(svc.load_settings().unwrap().clipboard_history_enabled, enabled);
+            legacy["windowsHistoryOptIn"] = true.into();
+            svc.write_json_atomic(&svc.settings_path(), &legacy).unwrap();
+            let settings = svc.load_settings().unwrap();
+            assert_eq!(settings.clipboard_history_enabled, enabled);
+            svc.save_settings(&settings).unwrap();
+            assert_eq!(svc.load_settings().unwrap().clipboard_history_enabled, enabled);
+            legacy.as_object_mut().unwrap().remove("windowsHistoryOptIn");
+        }
     }
 
     #[test]

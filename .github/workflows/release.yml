@@ -75,11 +75,20 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ runner.os == 'macOS' && secrets.MACOS_SIGNING_P12_BASE64 || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ runner.os == 'macOS' && secrets.MACOS_SIGNING_PASSWORD || '' }}
           TARGET: ${{ matrix.target }}
         run: |
           test -n "$TAURI_SIGNING_PRIVATE_KEY"
           if [[ "$RUNNER_OS" == "macOS" ]]; then
-            pnpm tauri build --ci --target "$TARGET" --bundles app,dmg --config '{"bundle":{"macOS":{"signingIdentity":"-"},"createUpdaterArtifacts":true}}'
+            if [[ -z "$APPLE_CERTIFICATE" && -z "$APPLE_CERTIFICATE_PASSWORD" ]]; then
+              unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD
+              export APPLE_SIGNING_IDENTITY=-
+            elif [[ -z "$APPLE_CERTIFICATE" || -z "$APPLE_CERTIFICATE_PASSWORD" ]]; then
+              echo "::error::Configure both MACOS_SIGNING_P12_BASE64 and MACOS_SIGNING_PASSWORD"
+              exit 1
+            fi
+            pnpm tauri build --ci --target "$TARGET" --bundles app,dmg --config '{"bundle":{"createUpdaterArtifacts":true}}'
             codesign --verify --deep --strict "src-tauri/target/$TARGET/release/bundle/macos/Glint.app"
             hdiutil verify src-tauri/target/"$TARGET"/release/bundle/dmg/*.dmg
           else

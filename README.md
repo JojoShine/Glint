@@ -13,7 +13,7 @@ Windows 默认快捷键与下表对应，使用 `Alt` 代替 `⌥`，使用 `Ctr
 - 按 `Alt+L` 框选后向下滚动，或从截图工具栏点「滚动截图」，完成后保存或复制。
 - 按 `Alt+O` 使用本机 Windows OCR 和二维码识别。文字识别需要安装对应的 Windows OCR 语言组件。二维码可单独识别。
 - 按 `Alt+W` 框选录屏区域并确认，再按一次结束。MP4 可包含系统声音和麦克风，支持另存前 15 秒为 GIF。按 `Alt+E` 开始或停止 M4A 录音。录制使用 Windows Media Foundation，麦克风访问可从「偏好设置 → 通用」打开系统设置。
-- 在「偏好设置 → 托盘与剪贴板」手动开启本机剪贴板历史，按 `Alt+F` 查看。可以用进程名（如 `example.exe`）排除应用。系统托盘图标由 Windows 任务栏设置管理。
+- 剪贴板历史默认开启，按 `Alt+F` 查看。升级时保留已保存的开关状态。在「偏好设置 → 托盘与剪贴板」可关闭历史或按进程名（如 `example.exe`）排除应用。系统托盘图标由 Windows 任务栏设置管理。
 
 ## 更新与发布
 
@@ -21,7 +21,7 @@ Windows 默认快捷键与下表对应，使用 `Alt` 代替 `⌥`，使用 `Ctr
 
 GitHub Actions 的 Glint desktop release 工作流支持手动构建。勾选 `publish` 或推送与项目版本一致的 `vX.Y.Z` 标签可发布。版本号须同步更新 package.json、src-tauri/tauri.conf.json、src-tauri/Cargo.toml 和 Cargo.lock。构建需要配置 `TAURI_SIGNING_PRIVATE_KEY`，有密码时另设 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。发布需要 `OSS_ACCESS_KEY_ID` 和 `OSS_ACCESS_KEY_SECRET`。
 
-三个目标全部构建成功后，先上传到 `Download/glint/<版本号>/<平台>/`，验证公开下载内容，再更新 [latest.json](https://tbtparent-me.oss-cn-hangzhou.aliyuncs.com/Download/glint/latest.json)。其中 installer 是手动安装包，url 是应用内更新包。更新签名独立于操作系统签名，macOS 使用本地签名且未公证，Windows 安装包未做 Authenticode 签名。
+三个目标全部构建成功后，先上传到 `Download/glint/<版本号>/<平台>/`，验证公开下载内容，再更新 [latest.json](https://tbtparent-me.oss-cn-hangzhou.aliyuncs.com/Download/glint/latest.json)。其中 installer 是手动安装包，url 是应用内更新包。更新包使用 Glint 独立的 Tauri 密钥签名。macOS 构建默认使用临时签名，同时配置 GitHub Secrets `MACOS_SIGNING_P12_BASE64` 和 `MACOS_SIGNING_PASSWORD` 后使用对应的 P12 证书。发布流程不包含 Apple 公证或 Windows Authenticode 签名。
 
 ## macOS 核心特性
 

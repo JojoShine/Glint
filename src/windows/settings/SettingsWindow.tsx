@@ -86,7 +86,7 @@ const FALLBACK_SETTINGS: AppSettings = {
   recordSystemAudio: true,
   recordMicrophone: false,
   recordExportGif: false,
-  clipboardHistoryEnabled: !isWindows,
+  clipboardHistoryEnabled: true,
   clipboardHistoryLimit: 50,
   clipboardBlockedBundles: [],
   menubarHidden: false,
