@@ -1,4 +1,4 @@
-import { isWindows } from '../../lib/tauri-bridge';
+import { applyCaptureAppearance, CaptureAppearance, DEFAULT_APPEARANCE } from '../../lib/capture-appearance';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Channel } from '@tauri-apps/api/core';
 import { getCurrentWindow, LogicalPosition, LogicalSize } from '@tauri-apps/api/window';
@@ -26,7 +26,7 @@ import {
   textBackground,
   undo,
 } from '../../lib/canvas-annotator';
-import { formatBridgeError, invokeCommand, isTauriRuntime } from '../../lib/tauri-bridge';
+import { formatBridgeError, invokeCommand, isTauriRuntime, isWindows } from '../../lib/tauri-bridge';
 import {
   adjustSelection,
   clampSelectionToDisplay,
@@ -78,6 +78,8 @@ interface DisplayInfo {
 }
 
 interface CaptureSessionPayload {
+  captureAppearance: CaptureAppearance;
+  includeWindowShadow: boolean;
   display: DisplayInfo;
   windows: WindowRect[];
   imagePngBase64: string;
@@ -121,6 +123,10 @@ export function OverlayWindow() {
   const [isDraggingSelect, setIsDraggingSelect] = useState(false);
   const dragOriginRef = useRef<{ x: number; y: number } | null>(null);
   const selectionDrag = useRef<{ box: SelectionRect; handle: SelectionDrag } | null>(null);
+  const appearance = useRef(DEFAULT_APPEARANCE);
+  const includeWindowShadow = useRef(true);
+  const windowSelection = useRef<{ area: SelectionRect; id: number } | null>(null);
+  const exporting = useRef(false);
   const snappedWindowRef = useRef<WindowRect | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -250,6 +256,8 @@ export function OverlayWindow() {
         if (isRegionPicker && payload.display.id !== requestedDisplayId) {
           throw new Error('显示器已更改，请重新框选。');
         }
+        appearance.current = payload.captureAppearance;
+        includeWindowShadow.current = payload.includeWindowShadow;
         setDisplay(payload.display);
         // Convert global window coords into display-local logical coordinates
         const localWindows = payload.windows.map((w) => ({
@@ -428,7 +436,7 @@ export function OverlayWindow() {
     }
   }, [longshotActive]);
 
-  const exportCroppedDataUrl = useCallback((): string | null => {
+  const cropSelection = useCallback((): HTMLCanvasElement | null => {
     if (!selection || selection.w < 2 || selection.h < 2) return null;
     const bg = bgCanvasRef.current;
     if (!bg || bg.width < 2 || bg.height < 2) return null;
@@ -456,41 +464,51 @@ export function OverlayWindow() {
       ? commitPendingText(annotator, pendingTextRef.current, color, strokeWidth).annotator.items
       : annotator.items;
     renderAnnotations(ctx, effectiveItems, scale, clamped.x, clamped.y);
-    return out.toDataURL('image/png');
+    return out;
   }, [selection, display, annotator, color, strokeWidth]);
 
-  const handleCopy = useCallback(async () => {
-    const dataUrl = exportCroppedDataUrl();
-    if (!dataUrl) return;
+  const exportCapture = useCallback(async (save: boolean) => {
+    if (exporting.current || !selection) return;
+    exporting.current = true;
     try {
+      const crop = cropSelection();
+      if (!crop) return;
+      const cfg = appearance.current;
+      // Moving or resizing creates a new selection and drops the window treatment.
+      const snapped = windowSelection.current?.area === selection ? windowSelection.current : null;
+      const allowShadow = !snapped || includeWindowShadow.current;
+      let mask: HTMLImageElement | undefined;
+      if (snapped && cfg.enabled && cfg.rounded && !isWindows && isTauriRuntime()) {
+        const shadow = cfg.shadow && allowShadow && cfg.opacity > 0;
+        const png = await invokeCommand<string | null>('window_mask', {
+          displayId: display.id, windowId: snapped.id, shadow,
+          frame: { ...selection, x: selection.x + display.x, y: selection.y + display.y },
+        }).catch(() => null);
+        if (png) {
+          const image = new Image();
+          image.src = `data:image/png;base64,${png}`;
+          await image.decode().catch(() => {});
+          const pad = image.naturalWidth - crop.width;
+          if (pad >= 0 && pad === image.naturalHeight - crop.height && pad % 2 === 0) mask = image;
+        }
+      }
+      const output = applyCaptureAppearance(crop, cfg, allowShadow, mask);
       if (isTauriRuntime()) {
-        await invokeCommand('copy_image_to_clipboard', { imagePngBase64: dataUrl });
+        const imagePngBase64 = output.toDataURL('image/png');
+        if (save) await invokeCommand('save_captured_image', { imagePngBase64, prefix: 'glint' });
+        else await invokeCommand('copy_image_to_clipboard', { imagePngBase64 });
       }
       await closeOverlay();
     } catch (e) {
       setActionError(formatBridgeError(e));
+    } finally {
+      exporting.current = false;
     }
-  }, [exportCroppedDataUrl, closeOverlay]);
-
-  const handleSave = useCallback(async () => {
-    const dataUrl = exportCroppedDataUrl();
-    if (!dataUrl) return;
-    try {
-      if (isTauriRuntime()) {
-        await invokeCommand('save_captured_image', {
-          imagePngBase64: dataUrl,
-          prefix: 'glint',
-        });
-      }
-      await closeOverlay();
-    } catch (e) {
-      setActionError(formatBridgeError(e));
-    }
-  }, [exportCroppedDataUrl, closeOverlay]);
+  }, [cropSelection, selection, display, closeOverlay]);
 
   const handleDispatchMode = useCallback(
     async (target: 'ocr' | 'beautify' | 'pin') => {
-      const dataUrl = exportCroppedDataUrl();
+      const dataUrl = cropSelection()?.toDataURL('image/png');
       if (!dataUrl || !selection) return;
       try {
         if (isTauriRuntime()) {
@@ -506,7 +524,7 @@ export function OverlayWindow() {
         setActionError(formatBridgeError(e));
       }
     },
-    [exportCroppedDataUrl, selection, closeOverlay],
+    [cropSelection, selection, closeOverlay],
   );
 
   const startRegion = useCallback(async (area = selection) => {
@@ -613,7 +631,7 @@ export function OverlayWindow() {
           } else if (overlayMode === 'ocr' || overlayMode === 'beautify') {
             await handleDispatchMode(overlayMode);
           } else {
-            await handleCopy();
+            await exportCapture(false);
           }
           return;
         case 'undo':
@@ -661,7 +679,7 @@ export function OverlayWindow() {
     longshotActive,
     pixelInfo.hex,
     closeOverlay,
-    handleCopy,
+    exportCapture,
     handleDispatchMode,
     isRegionPicker,
     starting,
@@ -854,6 +872,7 @@ export function OverlayWindow() {
       // Single click snaps to the hovered window captured at mouseDown
       const snapTarget = snappedWindowRef.current;
       snappedWindowRef.current = null;
+      windowSelection.current = null;
       let area = selection;
       if (selection && selection.w < 6 && selection.h < 6 && snapTarget) {
         area = clampSelectionToDisplay(
@@ -861,6 +880,7 @@ export function OverlayWindow() {
           window.innerWidth,
           window.innerHeight,
         );
+        windowSelection.current = { area, id: snapTarget.id };
       } else if (selection && (selection.w < 4 || selection.h < 4)) {
         area = null;
       }
@@ -1330,8 +1350,8 @@ export function OverlayWindow() {
           onLongshot={() => startRegion()}
           onBeautify={() => handleDispatchMode('beautify')}
           onPin={() => handleDispatchMode('pin')}
-          onSave={handleSave}
-          onCopy={handleCopy}
+          onSave={() => exportCapture(true)}
+          onCopy={() => exportCapture(false)}
           onCancel={closeOverlay}
         />
       )}

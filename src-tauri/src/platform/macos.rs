@@ -25,6 +25,9 @@ extern "C" {
     );
 
     fn glint_list_displays_json() -> *mut c_char;
+    fn glint_window_mask(
+        display_id: u32, window_id: u32, x: f64, y: f64, w: f64, h: f64, shadow: bool,
+    ) -> *mut c_char;
     fn glint_list_windows_json() -> *mut c_char;
     fn glint_capture_display_png(
         display_id: u32,
@@ -135,6 +138,24 @@ where
 
 fn take_c_string(ptr: *mut c_char) -> Result<String, PlatformError> {
     consume_c_string(ptr, |p| unsafe { glint_free_string(p) })
+}
+
+#[tauri::command]
+pub async fn window_mask(
+    display_id: u32,
+    window_id: u32,
+    frame: crate::geometry::RectF64,
+    shadow: bool,
+) -> Option<String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let ptr = unsafe {
+            glint_window_mask(display_id, window_id, frame.x, frame.y, frame.w, frame.h, shadow)
+        };
+        take_c_string(ptr).ok()
+    })
+    .await
+    .ok()
+    .flatten()
 }
 
 fn check_ok_response(ptr: *mut c_char) -> Result<(), PlatformError> {

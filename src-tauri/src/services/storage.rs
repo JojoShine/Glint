@@ -4,6 +4,34 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CaptureAppearance {
+    pub enabled: bool,
+    pub rounded: bool,
+    pub radius: u8,
+    pub shadow: bool,
+    pub shadow_color: String,
+    pub opacity: u8,
+    pub blur: u8,
+    pub offset_y: i8,
+}
+
+impl Default for CaptureAppearance {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            rounded: true,
+            radius: 8,
+            shadow: true,
+            shadow_color: "#000000".into(),
+            opacity: 15,
+            blur: 16,
+            offset_y: 4,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct AppSettings {
     pub save_dir: String,
@@ -11,6 +39,8 @@ pub struct AppSettings {
     pub launch_at_login: bool,
     pub play_capture_sound: bool,
     pub include_window_shadow: bool,
+    #[serde(default)]
+    pub capture_appearance: CaptureAppearance,
     pub default_delay_seconds: u32,
     pub default_image_format: String,
     pub record_fps: u32,
@@ -37,6 +67,7 @@ impl Default for AppSettings {
             launch_at_login: false,
             play_capture_sound: true,
             include_window_shadow: true,
+            capture_appearance: CaptureAppearance::default(),
             default_delay_seconds: 3,
             default_image_format: "png".to_string(),
             record_fps: 60,
@@ -162,7 +193,14 @@ impl StorageService {
 
         if is_jpeg {
             if let Ok(decoded) = image::load_from_memory(png_bytes) {
-                let rgb = decoded.to_rgb8();
+                // JPEG cannot keep the transparent corners or the shadow's alpha.
+                let rgba = decoded.into_rgba8();
+                let rgb = image::RgbImage::from_fn(rgba.width(), rgba.height(), |x, y| {
+                    let [r, g, b, a] = rgba.get_pixel(x, y).0;
+                    image::Rgb([r, g, b].map(|c| {
+                        255 - (((255 - u16::from(c)) * u16::from(a) + 127) / 255) as u8
+                    }))
+                });
                 rgb.save_with_format(&out_path, image::ImageFormat::Jpeg)
                     .map_err(|e| format!("failed to write JPEG capture {}: {e}", out_path.display()))?;
             } else {
@@ -258,6 +296,23 @@ mod tests {
     use tempfile::TempDir;
 
     #[test]
+    fn appearance_migrates_without_resetting_the_window_preference() {
+        let tmp = TempDir::new().unwrap();
+        let svc = StorageService::new(tmp.path().into()).unwrap();
+        let mut legacy = serde_json::to_value(AppSettings::default()).unwrap();
+        legacy.as_object_mut().unwrap().remove("captureAppearance");
+        legacy["includeWindowShadow"] = false.into();
+        svc.write_json_atomic(&svc.settings_path(), &legacy).unwrap();
+        let mut settings = svc.load_settings().unwrap();
+        assert_eq!(settings.capture_appearance, CaptureAppearance::default());
+        assert!(!settings.include_window_shadow);
+        settings.capture_appearance.enabled = false;
+        settings.capture_appearance.offset_y = -5;
+        svc.save_settings(&settings).unwrap();
+        assert_eq!(svc.load_settings().unwrap(), settings);
+    }
+
+    #[test]
     fn clipboard_history_defaults_on_and_preserves_saved_preferences() {
         let tmp = TempDir::new().unwrap();
         let svc = StorageService::new(tmp.path().into()).unwrap();
@@ -349,13 +404,18 @@ mod tests {
         settings.default_image_format = "jpeg".to_string();
         svc.save_settings(&settings).unwrap();
 
-        let img = image::RgbaImage::from_pixel(4, 4, image::Rgba([200, 100, 50, 255]));
+        let img = image::RgbaImage::from_fn(24, 8, |x, _| {
+            image::Rgba([0, 0, 0, [0, 38, 255][x as usize / 8]])
+        });
         let mut png_bytes = Vec::new();
         img.write_to(&mut std::io::Cursor::new(&mut png_bytes), image::ImageFormat::Png)
             .unwrap();
 
         let saved = svc.save_capture_png(&png_bytes, None, "glint").unwrap();
         assert_eq!(saved.extension().and_then(|e| e.to_str()), Some("jpg"));
-        assert!(image::open(&saved).is_ok());
+        let rgb = image::open(&saved).unwrap().into_rgb8();
+        assert_eq!(rgb.get_pixel(3, 3)[0], 255);
+        assert!(rgb.get_pixel(11, 3)[0].abs_diff(217) <= 2);
+        assert!(rgb.get_pixel(19, 3)[0] <= 2);
     }
 }

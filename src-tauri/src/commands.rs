@@ -68,6 +68,8 @@ pub struct AppState {
 pub struct CaptureSessionPayload {
     pub display: DisplayInfo,
     pub displays: Vec<DisplayInfo>,
+    pub capture_appearance: crate::services::storage::CaptureAppearance,
+    pub include_window_shadow: bool,
     pub windows: Vec<WindowRect>,
     pub image_png_base64: String,
 }
@@ -127,7 +129,10 @@ pub fn start_capture_session(
     }).collect();
     let image_png_base64 = base64::engine::general_purpose::STANDARD.encode(&png_bytes);
 
+    let settings = get_settings(state).unwrap_or_default();
     Ok(CaptureSessionPayload {
+        capture_appearance: settings.capture_appearance,
+        include_window_shadow: settings.include_window_shadow,
         display: target,
         displays,
         windows,

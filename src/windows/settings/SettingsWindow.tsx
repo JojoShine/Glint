@@ -2,6 +2,8 @@ import { isWindows } from '../../lib/tauri-bridge';
 import { getVersion } from '@tauri-apps/api/app';
 import { useEffect, useState } from 'react';
 import './settings.css';
+import { CaptureAppearance, DEFAULT_APPEARANCE } from '../../lib/capture-appearance';
+import { CaptureAppearanceGroup } from './CaptureAppearanceGroup';
 import {
   Camera,
   CheckCircle2,
@@ -41,6 +43,7 @@ interface AppSettings {
   launchAtLogin: boolean;
   playCaptureSound: boolean;
   includeWindowShadow: boolean;
+  captureAppearance: CaptureAppearance;
   defaultDelaySeconds: number;
   defaultImageFormat: string;
   recordFps: number;
@@ -80,6 +83,7 @@ const FALLBACK_SETTINGS: AppSettings = {
   launchAtLogin: false,
   playCaptureSound: true,
   includeWindowShadow: true,
+  captureAppearance: DEFAULT_APPEARANCE,
   defaultDelaySeconds: 3,
   defaultImageFormat: 'png',
   recordFps: 60,
@@ -180,8 +184,7 @@ export function SettingsWindow() {
     setSettings(next);
     if (!isTauriRuntime()) return;
     try {
-      const saved = await invokeCommand<AppSettings>('update_settings', { settings: next });
-      setSettings(saved);
+      await invokeCommand('update_settings', { settings: next });
       flash('ok', '设置已保存');
     } catch (e) {
       flash('err', formatBridgeError(e));
@@ -350,38 +353,47 @@ export function SettingsWindow() {
           )}
 
           {section === 'capture' && (
-            <section className="settings-group">
-              <ToggleRow
-                title="窗口截图包含阴影"
-                checked={settings.includeWindowShadow}
-                onChange={(v) => persistSettings({ ...settings, includeWindowShadow: v })}
+            <>
+              <CaptureAppearanceGroup
+                value={settings.captureAppearance}
+                onChange={(captureAppearance) => persistSettings({ ...settings, captureAppearance })}
               />
-              <div className="settings-row">
-                <span className="font-medium">延时截图倒计时</span>
-                <SegmentedControl
-                  value={String(settings.defaultDelaySeconds)}
-                  options={[
-                    { value: '3', label: '3 秒' },
-                    { value: '5', label: '5 秒' },
-                    { value: '10', label: '10 秒' },
-                  ]}
-                  onChange={(v) =>
-                    persistSettings({ ...settings, defaultDelaySeconds: Number(v) })
-                  }
-                />
-              </div>
-              <div className="settings-row">
-                <span className="font-medium">默认图片格式</span>
-                <SegmentedControl
-                  value={settings.defaultImageFormat}
-                  options={[
-                    { value: 'png', label: 'PNG 无损' },
-                    { value: 'jpeg', label: 'JPEG' },
-                  ]}
-                  onChange={(v) => persistSettings({ ...settings, defaultImageFormat: v })}
-                />
-              </div>
-            </section>
+              <section className="settings-group">
+                {settings.captureAppearance.enabled && settings.captureAppearance.shadow && (
+                  <ToggleRow
+                    title="窗口截图包含阴影"
+                    description={isWindows ? undefined : '点选窗口时优先保留系统原生外观。'}
+                    checked={settings.includeWindowShadow}
+                    onChange={(v) => persistSettings({ ...settings, includeWindowShadow: v })}
+                  />
+                )}
+                <div className="settings-row">
+                  <span className="font-medium">延时截图倒计时</span>
+                  <SegmentedControl
+                    value={String(settings.defaultDelaySeconds)}
+                    options={[
+                      { value: '3', label: '3 秒' },
+                      { value: '5', label: '5 秒' },
+                      { value: '10', label: '10 秒' },
+                    ]}
+                    onChange={(v) =>
+                      persistSettings({ ...settings, defaultDelaySeconds: Number(v) })
+                    }
+                  />
+                </div>
+                <div className="settings-row">
+                  <span className="font-medium">默认图片格式</span>
+                  <SegmentedControl
+                    value={settings.defaultImageFormat}
+                    options={[
+                      { value: 'png', label: 'PNG 无损' },
+                      { value: 'jpeg', label: 'JPEG' },
+                    ]}
+                    onChange={(v) => persistSettings({ ...settings, defaultImageFormat: v })}
+                  />
+                </div>
+              </section>
+            </>
           )}
 
           {section === 'media' && (

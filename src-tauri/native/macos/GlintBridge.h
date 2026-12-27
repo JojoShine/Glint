@@ -32,6 +32,8 @@ void glint_show_user_feedback(
 );
 
 char *glint_list_displays_json(void);
+char *glint_window_mask(uint32_t display_id, uint32_t window_id,
+                        double x, double y, double width, double height, bool shadow);
 char *glint_list_windows_json(void);
 char *glint_capture_display_png(uint32_t display_id, uint8_t **out_data, size_t *out_len);
 

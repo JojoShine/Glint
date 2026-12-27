@@ -147,6 +147,8 @@ pub fn run() {
             commands::request_permission,
             commands::open_permission_settings,
             commands::close_overlay_windows,
+            #[cfg(target_os = "macos")]
+            platform::macos::window_mask,
             commands::start_capture_session,
             commands::capture_delayed_fullscreen,
             commands::save_captured_image,

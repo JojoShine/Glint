@@ -280,3 +280,75 @@ public func glint_capture_display_png(
     outLenPtr.pointee = png.count
     return nil
 }
+
+// Capture only the window silhouette. Pixels in the export must still come from
+// the frozen display, even if the window contents changed during annotation.
+@_cdecl("glint_window_mask")
+public func glint_window_mask(
+    _ displayId: UInt32, _ windowId: UInt32,
+    _ x: Double, _ y: Double, _ w: Double, _ h: Double, _ shadow: Bool
+) -> UnsafeMutablePointer<CChar>? {
+    guard #available(macOS 14.0, *), CGPreflightScreenCaptureAccess(),
+          let mode = CGDisplayCopyDisplayMode(displayId) else { return nil }
+    let bounds = CGDisplayBounds(displayId)
+    let scale = CGFloat(mode.pixelWidth) / bounds.width
+    let frame = CGRect(x: x, y: y, width: w, height: h)
+    let pad: CGFloat = shadow ? 48 : 0
+    let region = frame.insetBy(dx: -pad, dy: -pad)
+    guard bounds.contains(frame) else { return nil }
+
+    let sem = DispatchSemaphore(value: 0)
+    var result: Data?
+    SCShareableContent.getExcludingDesktopWindows(true, onScreenWindowsOnly: true) { content, _ in
+        guard let window = content?.windows.first(where: { $0.windowID == windowId }),
+              window.frame == frame else {
+            sem.signal()
+            return
+        }
+        let filter = SCContentFilter(desktopIndependentWindow: window)
+        let cfg = SCStreamConfiguration()
+        cfg.scalesToFit = false
+        cfg.width = Int((region.width * scale).rounded())
+        cfg.height = Int((region.height * scale).rounded())
+        cfg.showsCursor = false
+        cfg.ignoreShadowsSingleWindow = !shadow
+        cfg.shouldBeOpaque = false
+        cfg.backgroundColor = CGColor.clear
+        SCScreenshotManager.captureImage(contentFilter: filter, configuration: cfg) { image, _ in
+            defer { sem.signal() }
+            guard let image, let ctx = CGContext(
+                data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+                bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return }
+            let rect = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+            ctx.draw(image, in: rect)
+            guard let pixels = ctx.data?.assumingMemoryBound(to: UInt8.self),
+                  pixels[(image.height / 2) * ctx.bytesPerRow + (image.width / 2) * 4 + 3] > 0 else { return }
+            if shadow {
+                // ScreenCaptureKit places the window asymmetrically inside its shadow.
+                // Locate the solid edges and center the mask without scaling the content.
+                func offset(_ length: Int, expected: CGFloat, alpha: (Int) -> UInt8) -> Int? {
+                    guard let first = (0..<length).first(where: { alpha($0) > 180 }),
+                          let last = (0..<length).last(where: { alpha($0) > 180 }),
+                          abs(last - first + 1 - Int(expected.rounded())) <= 4 else { return nil }
+                    return (length - first - last - 1) / 2
+                }
+                let midRow = image.height / 2 * ctx.bytesPerRow
+                let midCol = image.width / 2 * 4
+                guard let dx = offset(image.width, expected: w * scale, alpha: { pixels[midRow + $0 * 4 + 3] }),
+                      let dy = offset(image.height, expected: h * scale, alpha: { pixels[$0 * ctx.bytesPerRow + midCol + 3] })
+                else { return }
+                ctx.clear(rect)
+                ctx.draw(image, in: rect.offsetBy(dx: CGFloat(dx), dy: CGFloat(-dy)))
+            }
+            ctx.setBlendMode(.sourceIn)
+            ctx.setFillColor(CGColor(gray: 0, alpha: 1))
+            ctx.fill(rect)
+            guard let mask = ctx.makeImage() else { return }
+            result = cgImageToPngData(mask)
+        }
+    }
+    guard sem.wait(timeout: .now() + .seconds(1)) == .success, let result else { return nil }
+    return glintMakeCString(result.base64EncodedString())
+}
