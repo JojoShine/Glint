@@ -1,6 +1,6 @@
 [package]
 name = "glint"
-version = "0.1.4"
+version = "0.1.5"
 description = "Minimalist Apple HIG desktop screenshot, annotation, pin, OCR, and recording utility"
 authors = ["Glint"]
 edition = "2021"
