@@ -25,7 +25,9 @@ Windows 默认快捷键与下表对应，使用 `Alt` 代替 `⌥`，使用 `Ctr
 
 GitHub Actions 的 Glint desktop release 工作流支持手动构建。勾选 `publish` 或推送与项目版本一致的 `vX.Y.Z` 标签可发布。版本号须同步更新 package.json、src-tauri/tauri.conf.json、src-tauri/Cargo.toml 和 Cargo.lock。构建需要配置 `TAURI_SIGNING_PRIVATE_KEY`，有密码时另设 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。发布需要 `OSS_ACCESS_KEY_ID` 和 `OSS_ACCESS_KEY_SECRET`。
 
-三个目标全部构建成功后，先上传到 `Download/glint/<版本号>/<平台>/`，验证公开下载内容，再更新 [latest.json](https://tbtparent-me.oss-cn-hangzhou.aliyuncs.com/Download/glint/latest.json)。其中 installer 是手动安装包，url 是应用内更新包。更新包使用 Glint 独立的 Tauri 密钥签名。macOS 构建默认使用临时签名，同时配置 GitHub Secrets `MACOS_SIGNING_P12_BASE64` 和 `MACOS_SIGNING_PASSWORD` 后使用对应的 P12 证书。发布流程不包含 Apple 公证或 Windows Authenticode 签名。
+三个目标全部构建成功后，先上传到 `Download/glint/<版本号>/<平台>/`，验证公开下载内容，再更新 [latest.json](https://tbtparent-me.oss-cn-hangzhou.aliyuncs.com/Download/glint/latest.json)。其中 installer 是手动安装包，url 是应用内更新包。更新包使用 Glint 独立的 Tauri 密钥签名。
+
+macOS 应用使用固定的 `Glint Release` 自签名证书。GitHub Actions 从 `MACOS_SIGNING_P12_BASE64` 和 `MACOS_SIGNING_PASSWORD` 导入证书，验证证书指纹、应用标识和签名要求。缺少证书或签名身份变化会中止构建。恢复 Secrets 时请复用原始 P12，重新生成同名证书会改变应用身份。从临时签名版本首次切换时，macOS 可能要求重新授权屏幕录制或麦克风。此流程不包含 Apple 公证或 Windows Authenticode 签名。
 
 ## macOS 核心特性
 

@@ -71,25 +71,47 @@ jobs:
           pnpm test
           pnpm build
           cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Import the fixed Glint identity on the hosted macOS runner
+        if: runner.os == 'macOS'
+        env:
+          SIGNING_P12: ${{ secrets.MACOS_SIGNING_P12_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.MACOS_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${SIGNING_P12:?Missing MACOS_SIGNING_P12_BASE64}"
+          : "${SIGNING_PASSWORD:?Missing MACOS_SIGNING_PASSWORD}"
+          umask 077
+          cd "$RUNNER_TEMP"
+          trap 'rm -f glint.p12' EXIT
+          printf '%s' "$SIGNING_P12" | base64 -D > glint.p12
+          kc="$RUNNER_TEMP/glint.keychain-db"
+          password=$(openssl rand -hex 32)
+          security create-keychain -p "$password" "$kc"
+          security unlock-keychain -p "$password" "$kc"
+          security import glint.p12 -k "$kc" -P "$SIGNING_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$kc" >/dev/null
+          security find-certificate -c 'Glint Release' -p "$kc" | openssl x509 -outform der -out glint.cer
+          echo '8e111457936f421c06e53488e818a62f7c8af7edaef031972cae42c6cb75f0b9  glint.cer' | shasum -a 256 -c -
+          # Trust only this certificate for code signing on the disposable runner.
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain glint.cer
+          security list-keychains -d user -s "$kc" "$HOME/Library/Keychains/login.keychain-db"
+          identity=$(shasum glint.cer | cut -d' ' -f1)
+          security find-identity -v -p codesigning "$kc" | grep -Fi "$identity"
+          echo "APPLE_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
       - name: Build installer and signed update
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          APPLE_CERTIFICATE: ${{ runner.os == 'macOS' && secrets.MACOS_SIGNING_P12_BASE64 || '' }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ runner.os == 'macOS' && secrets.MACOS_SIGNING_PASSWORD || '' }}
           TARGET: ${{ matrix.target }}
         run: |
           test -n "$TAURI_SIGNING_PRIVATE_KEY"
           if [[ "$RUNNER_OS" == "macOS" ]]; then
-            if [[ -z "$APPLE_CERTIFICATE" && -z "$APPLE_CERTIFICATE_PASSWORD" ]]; then
-              unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD
-              export APPLE_SIGNING_IDENTITY=-
-            elif [[ -z "$APPLE_CERTIFICATE" || -z "$APPLE_CERTIFICATE_PASSWORD" ]]; then
-              echo "::error::Configure both MACOS_SIGNING_P12_BASE64 and MACOS_SIGNING_PASSWORD"
-              exit 1
-            fi
+            test -n "$APPLE_SIGNING_IDENTITY"
             pnpm tauri build --ci --target "$TARGET" --bundles app,dmg --config '{"bundle":{"createUpdaterArtifacts":true}}'
-            codesign --verify --deep --strict "src-tauri/target/$TARGET/release/bundle/macos/Glint.app"
+            app="src-tauri/target/$TARGET/release/bundle/macos/Glint.app"
+            requirement="identifier \"com.glint.app\" and certificate root = H\"$APPLE_SIGNING_IDENTITY\""
+            codesign --verify --deep --strict -R="$requirement" "$app"
+            codesign -dr - "$app" 2>&1 | grep -Fx "designated => $requirement"
             hdiutil verify src-tauri/target/"$TARGET"/release/bundle/dmg/*.dmg
           else
             pnpm tauri build --ci --target "$TARGET" --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":true}}'
