@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500">
+  <path fill="#121e31" opacity=".48" fill-rule="evenodd" d="M0 0h1000v500H0zM185 70h630v318H185z"/>
+  <rect x="186" y="34" width="114" height="26" rx="8" fill="#151b22" opacity=".65"/>
+  <text x="243" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="15" font-weight="500" fill="white">960 × 540 px</text>
+  <rect x="185" y="70" width="630" height="318" fill="none" stroke="#007aff" stroke-width="2.5"/>
+  <defs><circle id="dot" r="5.6" fill="#007aff" stroke="white" stroke-width="2.5"/></defs>
+  <use href="#dot" x="185" y="70"/><use href="#dot" x="500" y="70"/><use href="#dot" x="815" y="70"/>
+  <use href="#dot" x="185" y="229"/><use href="#dot" x="815" y="229"/>
+  <use href="#dot" x="185" y="388"/><use href="#dot" x="500" y="388"/><use href="#dot" x="815" y="388"/>
+  <path d="M640 214q38-5 62 39m-14-5 14 5 4-14" fill="none" stroke="#ff130c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
